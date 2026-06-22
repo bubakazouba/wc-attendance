@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Cup Attendance — 2026 & 2022</title>
+<style>
+:root{--bg:#0b1220;--card:#16213a;--ink:#e6edf6;--mut:#93a4bd;--line:#28395c;--a:#34d399;--b:#f59e0b;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;padding:12px;max-width:820px;margin:0 auto}
+h1{font-size:19px;margin:0 0 2px}
+.sub{color:var(--mut);font-size:12.5px;margin-bottom:10px}
+.warn{background:#13203a;border:1px solid #1e3a5f;border-radius:10px;padding:9px 12px;font-size:11.5px;color:#cbd5e1;margin-bottom:12px;line-height:1.5}
+.tabs{display:flex;gap:7px;margin-bottom:8px}
+.tab{background:#1f2d4a;border:1px solid #36507e;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.tab.active{background:#34d399;border-color:#34d399;color:#06121f;font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;flex:1;min-width:120px}
+.stat b{font-size:17px;display:block}.stat span{font-size:11px;color:var(--mut)}
+.sortbar{font-size:12px;color:var(--mut);margin-bottom:6px}
+.sortbar a{color:#60a5fa;cursor:pointer;margin-right:10px}
+.row{display:flex;align-items:center;gap:9px;padding:5px 0;border-top:1px solid #1c2942}
+.mt{flex:0 0 200px;font-size:12.5px}
+.mt small{color:var(--mut);display:block;font-size:10.5px}
+.barwrap{flex:1;background:#0f172a;border-radius:5px;height:24px;border:1px solid #233047;overflow:hidden;min-width:80px}
+.bar{height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:700;color:#06121f;white-space:nowrap}
+.cap{flex:0 0 52px;font-size:11px;text-align:right;color:var(--mut)}
+.note{font-size:11px;color:#64748b;margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>🏟️ World Cup Attendance</h1>
+<div class="sub">Per-match crowds — 2026 (live) & 2022. Real FIFA/official figures.</div>
+<div class="warn">⚠️ FIFA publishes ATTENDANCE per match (≈ tickets used), not a separate "tickets sold" number — so attendance is the figure here. Note: official attendance counts tickets DISTRIBUTED, and several 2026 games had visible empty sections despite ~99% official figures, so "attended" can be a bit lower than the number shown. 2022 capacities varied (most Qatar venues ~44k; Lusail ~89k, Al Bayt ~68k).</div>
+
+<div class="tabs">
+  <div class="tab active" data-t="2026" onclick="sel('2026')">2026 (so far)</div>
+  <div class="tab" data-t="2022" onclick="sel('2022')">2022 (knockouts)</div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="sortbar">sort: <a onclick="setSort('chrono')">chronological</a><a onclick="setSort('high')">biggest first</a><a onclick="setSort('low')">smallest first</a></div>
+<div id="list"></div>
+<div class="note" id="src"></div>
+
+<script>
+const D={
+ '2026':{src:'Source: footballgroundguide.com 2026 attendance tracker (official FIFA figures). 24 matches played as of Jun 17.',
+ m:[
+  ['Jun 11','Mexico 2-0 South Africa','Estadio Azteca',80824,100],
+  ['Jun 11','South Korea 1-1 Czechia','Estadio Akron',44985,98.5],
+  ['Jun 12','Canada 1-1 Bosnia','BMO Field, Toronto',43002,99.9],
+  ['Jun 12','USA 4-1 Paraguay','SoFi Stadium, LA',70492,100],
+  ['Jun 13','Qatar 1-1 Switzerland','Levi’s Stadium, SF',67966,98.7],
+  ['Jun 13','Brazil 1-1 Morocco','MetLife Stadium, NY',80663,100],
+  ['Jun 13','Haiti 0-1 Scotland','Gillette Stadium, Boston',64146,100],
+  ['Jun 13','Australia 2-0 Turkey','BC Place, Vancouver',52497,100],
+  ['Jun 14','Germany 7-1 Curacao','NRG Stadium, Houston',68021,98.9],
+  ['Jun 14','Netherlands 2-2 Japan','AT&T Stadium, Dallas',69285,98.1],
+  ['Jun 14','Ivory Coast 1-0 Ecuador','Lincoln Financial, Philly',68274,99.9],
+  ['Jun 14','Sweden 4-1 Tunisia','Estadio BBVA, Monterrey',50987,99.5],
+  ['Jun 15','Spain 0-0 Cape Verde','Mercedes-Benz, Atlanta',67640,99.1],
+  ['Jun 15','Belgium 1-1 Egypt','Lumen Field, Seattle',66775,99.8],
+  ['Jun 15','Saudi Arabia 1-1 Uruguay','Hard Rock, Miami',62764,97.3],
+  ['Jun 15','Iran 2-2 New Zealand','SoFi Stadium, LA',70108,99.5],
+  ['Jun 16','France 3-1 Senegal','MetLife Stadium, NY',80545,99.9],
+  ['Jun 16','Iraq 1-4 Norway','Gillette Stadium, Boston',63106,98.4],
+  ['Jun 16','Argentina 3-0 Algeria','Arrowhead, Kansas City',69045,100],
+  ['Jun 16','Austria 3-1 Jordan','Levi’s Stadium, SF',68527,99.6],
+  ['Jun 17','Portugal 1-1 DR Congo','NRG Stadium, Houston',68777,100],
+  ['Jun 17','England 4-2 Croatia','AT&T Stadium, Dallas',70389,99.6],
+  ['Jun 17','Ghana 1-0 Panama','BMO Field, Toronto',42942,99.8],
+  ['Jun 17','Uzbekistan 1-3 Colombia','Estadio Azteca',80824,100]
+ ]},
+ '2022':{src:'Source: Wikipedia 2022 FIFA World Cup knockout stage + final (official attendance). Knockout rounds only (R16 → final).',
+ m:[
+  ['R16','Netherlands 3-1 USA','Khalifa Intl',44846,null],
+  ['R16','Argentina 2-1 Australia','Ahmad bin Ali',45032,null],
+  ['R16','France 3-1 Poland','Al Thumama',40989,null],
+  ['R16','England 3-0 Senegal','Al Bayt',65985,null],
+  ['R16','Japan 1-1 Croatia (pen)','Al Janoub',42523,null],
+  ['R16','Brazil 4-1 South Korea','Stadium 974',43847,null],
+  ['R16','Morocco 0-0 Spain (pen)','Education City',44667,null],
+  ['R16','Portugal 6-1 Switzerland','Lusail',83720,null],
+  ['QF','Croatia 1-1 Brazil (pen)','Education City',43893,null],
+  ['QF','Netherlands 2-2 Argentina (pen)','Lusail',88235,null],
+  ['QF','Morocco 1-0 Portugal','Al Thumama',44198,null],
+  ['QF','England 1-2 France','Al Bayt',68895,null],
+  ['SF','Argentina 3-0 Croatia','Lusail',88966,null],
+  ['SF','France 2-0 Morocco','Al Bayt',68294,null],
+  ['3rd','Croatia 2-1 Morocco','Khalifa Intl',44137,null],
+  ['Final','Argentina 3-3 France (pen)','Lusail',88966,null]
+ ]}
+};
+let cur='2026', sort='chrono';
+function setSort(s){sort=s;render();}
+function sel(t){cur=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.t===t));render();}
+function render(){
+ const d=D[cur]; let m=d.m.slice();
+ if(sort==='high')m.sort((a,b)=>b[3]-a[3]); if(sort==='low')m.sort((a,b)=>a[3]-b[3]);
+ const att=d.m.map(x=>x[3]); const tot=att.reduce((s,v)=>s+v,0); const avg=Math.round(tot/att.length);
+ const max=Math.max(...att), min=Math.min(...att);
+ const top=d.m.find(x=>x[3]===max), bot=d.m.find(x=>x[3]===min);
+ document.getElementById('stats').innerHTML=
+  `<div class="stat"><b>${tot.toLocaleString()}</b><span>total attendance (${att.length} games)</span></div>
+   <div class="stat"><b>${avg.toLocaleString()}</b><span>average / game</span></div>
+   <div class="stat"><b>${max.toLocaleString()}</b><span>biggest: ${top[1].split(' ').slice(0,1)} game</span></div>
+   <div class="stat"><b>${min.toLocaleString()}</b><span>smallest crowd</span></div>`;
+ const scale=Math.max(...m.map(x=>x[3]));
+ document.getElementById('list').innerHTML=m.map(x=>{
+   const w=Math.max(3,(x[3]/scale)*100);
+   const col=cur==='2026'?'#34d399':'#f59e0b';
+   const cap=x[4]!=null?`${x[4]}%`:'';
+   return `<div class="row"><div class="mt">${x[1]}<small>${x[0]} · ${x[2]}</small></div>
+     <div class="barwrap"><div class="bar" style="width:${w}%;background:${col}">${x[3].toLocaleString()}</div></div>
+     <div class="cap">${cap}</div></div>`;
+ }).join('');
+ document.getElementById('src').textContent=d.src;
+}
+render();
+</script>
+</body>
+</html>
